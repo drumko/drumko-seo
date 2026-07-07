@@ -1,0 +1,24 @@
+---
+interface Props {
+  faq: { q: string; a: string }[]
+}
+
+const { faq } = Astro.props
+---
+
+<section class="mt-10">
+  <h2 class="text-2xl font-semibold mb-4">Česta pitanja</h2>
+  <div class="space-y-2">
+    {
+      faq.map((item) => (
+        <details class="group bg-surface border border-border rounded-xl">
+          <summary class="cursor-pointer list-none px-4 py-3 font-semibold flex items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+            {item.q}
+            <span class="text-primary shrink-0 transition-transform group-open:rotate-45 text-xl leading-none" aria-hidden="true">+</span>
+          </summary>
+          <p class="px-4 pb-4 text-muted">{item.a}</p>
+        </details>
+      ))
+    }
+  </div>
+</section>

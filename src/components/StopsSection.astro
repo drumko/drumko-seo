@@ -1,0 +1,30 @@
+---
+interface Props {
+  stops: { name: string; km: number; why: string }[]
+}
+
+const { stops } = Astro.props
+---
+
+<section class="mt-10">
+  <h2 class="text-2xl font-semibold mb-4">Gde stati sa decom</h2>
+  <ol class="relative border-l-2 border-primary-light ml-3 space-y-6">
+    {
+      stops.map((stop) => (
+        <li class="pl-6 relative">
+          <span
+            class="absolute -left-[9px] top-1.5 w-4 h-4 rounded-full bg-primary border-2 border-surface"
+            aria-hidden="true"
+          />
+          <div class="flex items-baseline gap-2 flex-wrap">
+            <h3 class="text-lg font-semibold">{stop.name}</h3>
+            <span class="text-xs font-bold text-primary-dark bg-primary/10 rounded-full px-2 py-0.5">
+              {stop.km}. km
+            </span>
+          </div>
+          <p class="text-muted mt-1">{stop.why}</p>
+        </li>
+      ))
+    }
+  </ol>
+</section>

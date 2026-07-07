@@ -1,0 +1,37 @@
+---
+interface Props {
+  distanceKm: number
+  durationMin: number
+  tollsEur: number
+  fuelEur: number
+}
+
+const { distanceKm, durationMin, tollsEur, fuelEur } = Astro.props
+
+function formatDuration(min: number): string {
+  const h = Math.floor(min / 60)
+  const m = min % 60
+  return m > 0 ? `${h}h ${m}min` : `${h}h`
+}
+
+const items = [
+  { label: 'Distanca', value: `${distanceKm} km` },
+  { label: 'Vožnja', value: formatDuration(durationMin) },
+  { label: 'Putarine', value: `~${tollsEur} €` },
+  { label: 'Gorivo', value: `~${fuelEur} €` },
+]
+---
+
+<div class="bg-surface border border-border rounded-2xl px-4 py-3 flex items-center justify-around shadow-sm">
+  {
+    items.map((item, i) => (
+      <>
+        {i > 0 && <div class="w-px h-8 bg-border shrink-0" aria-hidden="true" />}
+        <div class="text-center flex-1">
+          <p class="text-[10px] text-muted uppercase tracking-wider font-semibold">{item.label}</p>
+          <p class="text-base xs:text-lg font-bold text-text">{item.value}</p>
+        </div>
+      </>
+    ))
+  }
+</div>

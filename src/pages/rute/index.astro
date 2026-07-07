@@ -1,0 +1,59 @@
+---
+import { getCollection } from 'astro:content'
+import BaseLayout from '../../layouts/BaseLayout.astro'
+
+const rute = await getCollection('rute', ({ data }) => data.lang === 'sr')
+
+// Grupisanje po zemlji destinacije, zemlje sortirane po broju ruta
+const byCountry = new Map<string, typeof rute>()
+for (const ruta of rute) {
+  const list = byCountry.get(ruta.data.country) ?? []
+  list.push(ruta)
+  byCountry.set(ruta.data.country, list)
+}
+const countries = [...byCountry.entries()].sort((a, b) => b[1].length - a[1].length)
+
+function formatDuration(min: number): string {
+  const h = Math.floor(min / 60)
+  const m = min % 60
+  return m > 0 ? `${h}h ${m}min` : `${h}h`
+}
+---
+
+<BaseLayout
+  title="Rute za porodična putovanja autom | Drumko"
+  description="Detaljni vodiči za putovanja autom iz Srbije: kilometraža, putarine, granični prelazi i provereno dobre pauze za decu. Besplatno, bez naloga."
+  path="/rute"
+>
+  <h1 class="text-3xl xs:text-4xl font-semibold leading-tight">Rute za porodična putovanja</h1>
+  <p class="mt-3 text-muted max-w-xl">
+    Kilometraža, realno vreme vožnje, putarine i pauze koje imaju smisla kad putuješ sa decom.
+    Svaku rutu možeš da otvoriš u Drumku i prilagodiš sebi.
+  </p>
+
+  {
+    countries.map(([country, list]) => (
+      <section class="mt-10">
+        <h2 class="text-2xl font-semibold mb-4">{country}</h2>
+        <ul class="grid gap-3">
+          {list.map((ruta) => (
+            <li>
+              <a
+                href={`/rute/${ruta.id}`}
+                class="block bg-surface border border-border rounded-2xl px-5 py-4 hover:border-primary transition-colors shadow-sm"
+              >
+                <span class="font-display font-semibold text-lg text-text">
+                  {ruta.data.from} → {ruta.data.to}
+                </span>
+                <span class="block mt-1 text-sm text-muted">
+                  {ruta.data.distance_km} km · {formatDuration(ruta.data.duration_min)} vožnje ·
+                  putarine ~{ruta.data.tolls_eur} €
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))
+  }
+</BaseLayout>

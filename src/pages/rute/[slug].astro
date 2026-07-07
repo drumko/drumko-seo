@@ -1,0 +1,133 @@
+---
+import { getCollection, render } from 'astro:content'
+import BaseLayout from '../../layouts/BaseLayout.astro'
+import StatsBar from '../../components/StatsBar.astro'
+import StopsSection from '../../components/StopsSection.astro'
+import FAQ from '../../components/FAQ.astro'
+import CTABlock from '../../components/CTABlock.astro'
+
+export async function getStaticPaths() {
+  const rute = await getCollection('rute')
+  return rute.map((ruta) => ({
+    params: { slug: ruta.id },
+    props: { ruta },
+  }))
+}
+
+const { ruta } = Astro.props
+const { data } = ruta
+const { Content } = await render(ruta)
+
+const updatedLabel = data.updated.toLocaleDateString('sr-Latn-RS', {
+  year: 'numeric',
+  month: 'long',
+})
+
+// hreflang par — samo ako en/sr verzija postoji
+const selfUrl = `https://www.drumko.app/rute/${ruta.id}`
+const alternates = data.hreflang_pair
+  ? [
+      { hreflang: data.lang, href: selfUrl },
+      {
+        hreflang: data.lang === 'sr' ? 'en' : 'sr',
+        href: `https://www.drumko.app/rute/${data.hreflang_pair}`,
+      },
+      { hreflang: 'x-default', href: data.lang === 'sr' ? selfUrl : `https://www.drumko.app/rute/${data.hreflang_pair}` },
+    ]
+  : []
+
+// Schema.org strukturirani podaci
+const totalH = Math.floor(data.duration_min / 60)
+const totalM = data.duration_min % 60
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: data.faq.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+}
+
+const howToSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'HowTo',
+  name: data.title,
+  description: data.description,
+  inLanguage: data.lang,
+  totalTime: `PT${totalH}H${totalM}M`,
+  estimatedCost: {
+    '@type': 'MonetaryAmount',
+    currency: 'EUR',
+    value: data.tolls_eur + data.fuel_estimate_eur,
+  },
+  step: [
+    {
+      '@type': 'HowToStep',
+      position: 1,
+      name: `Polazak: ${data.from}`,
+      text: `Ruta ${data.from} – ${data.to}, ${data.distance_km} km, oko ${totalH} sati vožnje.`,
+    },
+    ...data.stops.map((s, i) => ({
+      '@type': 'HowToStep',
+      position: i + 2,
+      name: s.name,
+      text: s.why,
+    })),
+    {
+      '@type': 'HowToStep',
+      position: data.stops.length + 2,
+      name: `Dolazak: ${data.to}`,
+      text: `Granični prelazi na ruti: ${data.border_crossings.join(', ')}.`,
+    },
+  ],
+}
+---
+
+<BaseLayout
+  title={data.title}
+  description={data.description}
+  lang={data.lang}
+  path={`/rute/${ruta.id}`}
+  alternates={alternates}
+>
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={JSON.stringify(faqSchema)} is:inline />
+    <script type="application/ld+json" set:html={JSON.stringify(howToSchema)} is:inline />
+  </Fragment>
+  <article>
+    <p class="text-xs font-semibold text-muted uppercase tracking-wider">
+      {data.country} · ažurirano {updatedLabel}
+    </p>
+    <h1 class="text-3xl xs:text-4xl font-semibold mt-2 leading-tight">{data.title}</h1>
+
+    <div class="mt-6">
+      <StatsBar
+        distanceKm={data.distance_km}
+        durationMin={data.duration_min}
+        tollsEur={data.tolls_eur}
+        fuelEur={data.fuel_estimate_eur}
+      />
+    </div>
+
+    {
+      data.border_crossings.length > 0 && (
+        <p class="mt-3 text-sm text-muted">
+          <span class="font-semibold text-text">Granični prelazi:</span>{' '}
+          {data.border_crossings.join(' · ')}
+        </p>
+      )
+    }
+
+    <div class="prose mt-8">
+      <Content />
+    </div>
+
+    <StopsSection stops={data.stops} />
+
+    <FAQ faq={data.faq} />
+
+    <CTABlock from={data.from} to={data.to} />
+  </article>
+</BaseLayout>

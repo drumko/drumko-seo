@@ -1,0 +1,6 @@
+# Ovaj robots.txt se servira SAMO na drumko-seo.vercel.app hostu.
+# Sadržaj se javno indeksira kroz drumko.app/rute/* (proxy rewrite),
+# a direktan vercel.app host ne sme u indeks — zato je sve blokirano.
+# robots.txt na drumko.app dolazi iz glavnog SPA projekta (public/robots.txt).
+User-agent: *
+Disallow: /
